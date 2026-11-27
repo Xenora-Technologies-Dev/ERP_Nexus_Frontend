@@ -126,6 +126,7 @@ export default function SalesInvoicesPage() {
   const [editFormVat, setEditFormVat] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<SalesInvoice | null>(null);
   const [deleteRemarks, setDeleteRemarks] = useState('');
+  const [deleteWithDns, setDeleteWithDns] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const fetchInvoices = async () => {
@@ -350,7 +351,8 @@ export default function SalesInvoicesPage() {
     }
     setDeleting(true);
     try {
-      await api.delete(`/sales/invoices/${deleteTarget.id}`, { data: { remarks: deleteRemarks.trim() } });
+      await api.delete(`/sales/invoices/${deleteTarget.id}`, { data: { remarks: deleteRemarks.trim(), deleteDeliveryNotes: deleteWithDns } });
+      setDeleteWithDns(false);
       setSuccess(`Invoice ${displayDocumentNumber(deleteTarget.documentNumber)} deleted`);
       setDeleteTarget(null);
       setDeleteRemarks('');
@@ -714,8 +716,10 @@ export default function SalesInvoicesPage() {
         <DialogTitle>Delete invoice {deleteTarget ? displayDocumentNumber(deleteTarget.documentNumber) : ''}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            This removes the invoice and its accounting journals from the system. Delivery notes are unlinked so they can be invoiced again. Paid invoices cannot be deleted.
+            The invoice is kept in the deleted log (status CANCELLED) and its accounting journals are reversed. Delivery notes are unlinked so they can be invoiced again, and their goods stay out of stock unless you also delete them below. Paid invoices, and invoices in a finalized VAT period, cannot be deleted.
           </Typography>
+          <FormControlLabel sx={{ mb: 1 }} control={<Checkbox checked={deleteWithDns} onChange={(e) => setDeleteWithDns(e.target.checked)} />}
+            label="Order cancelled: also delete the linked delivery notes and return their stock" />
           <TextField fullWidth required multiline minRows={3} label="Remarks (mandatory)"
             value={deleteRemarks} onChange={(e) => setDeleteRemarks(e.target.value)}
             helperText="Recorded in the audit trail" />

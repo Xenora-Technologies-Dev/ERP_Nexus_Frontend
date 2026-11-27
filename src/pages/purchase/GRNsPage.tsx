@@ -385,10 +385,12 @@ export default function GRNsPage() {
   };
 
   const handleDelete = async (grn: GRN) => {
-    if (!window.confirm(`Delete GRN ${grn.documentNumber}?`)) return;
+    const reason = window.prompt(`Delete GRN ${grn.documentNumber}?\nConfirmed stock will be reversed with a reversal entry and the GRN kept in the deleted log.\n\nReason (required):`);
+    if (reason === null) return;
+    if (reason.trim().length < 3) { setError('A delete reason is required'); return; }
     setActionId(grn.id);
     try {
-      await api.delete(`/purchase/grns/${grn.id}`);
+      await api.delete(`/purchase/grns/${grn.id}`, { data: { reason: reason.trim() } });
       setSuccess('GRN deleted');
       fetchData();
     } catch (err: unknown) {

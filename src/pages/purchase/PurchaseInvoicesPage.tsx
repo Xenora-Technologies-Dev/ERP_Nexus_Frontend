@@ -92,6 +92,7 @@ export default function PurchaseInvoicesPage() {
   const [editFormVat, setEditFormVat] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<PurchaseInvoice | null>(null);
   const [deleteRemarks, setDeleteRemarks] = useState('');
+  const [deleteWithGrn, setDeleteWithGrn] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const fetchInvoices = async () => {
@@ -207,7 +208,8 @@ export default function PurchaseInvoicesPage() {
     }
     setDeleting(true);
     try {
-      await api.delete(`/purchase/invoices/${deleteTarget.id}`, { data: { remarks: deleteRemarks.trim() } });
+      await api.delete(`/purchase/invoices/${deleteTarget.id}`, { data: { remarks: deleteRemarks.trim(), deleteGrn: deleteWithGrn } });
+      setDeleteWithGrn(false);
       setSuccess(`Invoice ${displayDocumentNumber(deleteTarget.documentNumber)} deleted`);
       setDeleteTarget(null);
       setDeleteRemarks('');
@@ -599,8 +601,10 @@ export default function PurchaseInvoicesPage() {
         <DialogTitle>Delete invoice {deleteTarget ? displayDocumentNumber(deleteTarget.documentNumber) : ''}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            This removes the invoice and its accounting journals. Confirmed stock from this invoice is reversed. Paid invoices cannot be deleted.
+            The invoice is kept in the deleted log (status CANCELLED) and its accounting journals are reversed. Stock booked directly by the invoice is reversed; stock received on a GRN stays with the GRN (it can be invoiced again) unless you also delete the GRN below. Paid invoices, and invoices in a finalized VAT period, cannot be deleted.
           </Typography>
+          <FormControlLabel sx={{ mb: 1 }} control={<Checkbox checked={deleteWithGrn} onChange={(e) => setDeleteWithGrn(e.target.checked)} />}
+            label="Goods not received / returned: also delete the linked GRN and reverse its stock" />
           <TextField fullWidth required multiline minRows={3} label="Remarks (mandatory)"
             value={deleteRemarks} onChange={(e) => setDeleteRemarks(e.target.value)}
             helperText="Recorded in the audit trail" />

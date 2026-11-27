@@ -8,6 +8,7 @@ import CustomersPage from './pages/customers/CustomersPage';
 import VendorsPage from './pages/vendors/VendorsPage';
 import InventoryPage from './pages/inventory/InventoryPage';
 import InventoryMovementsPage from './pages/inventory/InventoryMovementsPage';
+import StockJournalsPage from './pages/inventory/StockJournalsPage';
 import QuotationsPage from './pages/sales/QuotationsPage';
 import SalesOrdersPage from './pages/sales/SalesOrdersPage';
 import DeliveryNotesPage from './pages/sales/DeliveryNotesPage';
@@ -39,6 +40,7 @@ import AccountReportsPage from './pages/accounts/AccountReportsPage';
 import FixedAssetsPage from './pages/accounts/FixedAssetsPage';
 import StartupCapitalSetupPage from './pages/settings/StartupCapitalSetupPage';
 import AuditTrailPage from './pages/settings/AuditTrailPage';
+import DeletedDocumentsPage from './pages/settings/DeletedDocumentsPage';
 import CreditControlPage from './pages/credit-control/CreditControlPage';
 import CompanySettingsPage from './pages/settings/CompanySettingsPage';
 import DocumentTemplatesPage from './pages/settings/DocumentTemplatesPage';
@@ -77,6 +79,7 @@ export default function App() {
         <Route path="vendors" element={<VendorsPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inventory/movements" element={<InventoryMovementsPage />} />
+        <Route path="inventory/stock-journals" element={<StockJournalsPage />} />
         <Route path="sales/quotations" element={<QuotationsPage />} />
         <Route path="sales/orders" element={<SalesOrdersPage />} />
         <Route path="sales/delivery-notes" element={<DeliveryNotesPage />} />
@@ -115,6 +118,7 @@ export default function App() {
         <Route path="settings/terms" element={<TermsPage />} />
         <Route path="settings/startup-setup" element={<StartupCapitalSetupPage />} />
         <Route path="settings/audit-trail" element={<AuditTrailPage />} />
+        <Route path="settings/deleted-documents" element={<DeletedDocumentsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

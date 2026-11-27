@@ -29,6 +29,7 @@ const navItems: NavItem[] = [
     children: [
       { title: 'Inventory Management', path: '/inventory' },
       { title: 'Inventory Movements', path: '/inventory/movements' },
+      { title: 'Stock Journal', path: '/inventory/stock-journals' },
     ],
   },
   {
@@ -92,6 +93,7 @@ const navItems: NavItem[] = [
       { title: 'Document Notes', path: '/settings/notes' },
       { title: 'Terms & Conditions', path: '/settings/terms' },
       { title: 'Audit Trail', path: '/settings/audit-trail' },
+      { title: 'Deleted Documents', path: '/settings/deleted-documents' },
     ],
   },
   { title: 'Notifications', path: '/notifications', icon: <Notifications /> },

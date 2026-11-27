@@ -431,10 +431,12 @@ export default function DeliveryNotesPage() {
   };
 
   const handleDelete = async (note: DeliveryNote) => {
-    if (!window.confirm(`Delete delivery note ${note.documentNumber}?`)) return;
+    const reason = window.prompt(`Delete delivery note ${note.documentNumber}?\nConfirmed stock will be returned with a reversal entry and the note kept in the deleted log.\n\nReason (required):`);
+    if (reason === null) return;
+    if (reason.trim().length < 3) { setError('A delete reason is required'); return; }
     setActionId(note.id);
     try {
-      await api.delete(`/sales/delivery-notes/${note.id}`);
+      await api.delete(`/sales/delivery-notes/${note.id}`, { data: { reason: reason.trim() } });
       setSuccess('Delivery note deleted');
       fetchNotes();
     } catch (err: unknown) {
