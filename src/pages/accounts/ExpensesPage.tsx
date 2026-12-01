@@ -6,7 +6,8 @@ import {
 } from '@mui/material';
 import { GridColDef } from '@mui/x-data-grid';
 import { Add } from '@mui/icons-material';
-import { api } from '../../api/client';
+import { api, apiErrorMessage, postWithConfirm } from '../../api/client';
+import FundAccountSelect, { NON_FUND_METHODS } from '../../components/common/FundAccountSelect';
 import PageHeader from '../../components/common/PageHeader';
 import DocumentTable from '../../components/common/DocumentTable';
 import { NumberField } from '../../components/common/LineItemsForm';
@@ -63,7 +64,7 @@ export default function ExpensesPage() {
   const [entryForm, setEntryForm] = useState({
     sectionId: '', subSectionId: '', coaAccountId: '', date: new Date().toISOString().slice(0, 10),
     description: '', amount: 0, vatApplicable: false, vatRate: 5,
-    paymentMethod: 'CASH', referenceNumber: '', notes: '',
+    paymentMethod: 'CASH', paymentAccountId: '', referenceNumber: '', notes: '',
     capitalizeAsAsset: false, isPrepaid: false,
     prepaidStartDate: '', prepaidEndDate: '',
   });
@@ -110,16 +111,21 @@ export default function ExpensesPage() {
     setSaving(true);
     setError('');
     try {
-      await api.post('/expenses/entries', {
+      if (!NON_FUND_METHODS.includes(entryForm.paymentMethod) && !entryForm.paymentAccountId) {
+        setError('Select the cash or bank account the expense was paid from');
+        return;
+      }
+      // 409 NEGATIVE_FUND_WARNING asks the user and resends with confirmNegativeBalance
+      await postWithConfirm('/expenses/entries', {
         ...entryForm,
+        paymentAccountId: entryForm.paymentAccountId || undefined,
         subSectionId: entryForm.subSectionId || null,
       });
       setDialogOpen(false);
       setSuccess('Expense entry created and posted to journal');
       fetchData();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setError(msg || 'Failed to create entry');
+      setError(apiErrorMessage(err, 'Failed to create entry'));
     } finally {
       setSaving(false);
     }
@@ -326,6 +332,12 @@ export default function ExpensesPage() {
                   {PAYMENT_METHODS.map((m) => <MenuItem key={m} value={m}>{m.replace('_', ' ')}</MenuItem>)}
                 </TextField>
               </Grid>
+              {!NON_FUND_METHODS.includes(entryForm.paymentMethod) && (
+                <Grid item xs={12} sm={6}>
+                  <FundAccountSelect method={entryForm.paymentMethod} value={entryForm.paymentAccountId}
+                    onChange={(id) => setEntryForm((f) => ({ ...f, paymentAccountId: id }))} />
+                </Grid>
+              )}
               <Grid item xs={12}>
                 <TextField fullWidth required label="Description" value={entryForm.description}
                   onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} />

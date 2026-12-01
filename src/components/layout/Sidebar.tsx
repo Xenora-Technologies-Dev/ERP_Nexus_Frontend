@@ -73,6 +73,7 @@ const navItems: NavItem[] = [
       { title: 'Ledgers', path: '/accounts/ledgers' },
       { title: 'Receipts', path: '/accounts/receipts' },
       { title: 'Payments', path: '/accounts/payments' },
+      { title: 'Posting Settings', path: '/accounts/posting-settings' },
     ],
   },
   { title: 'Credit Control', path: '/credit-control', icon: <CreditScore /> },

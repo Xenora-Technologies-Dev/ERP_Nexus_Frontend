@@ -7,6 +7,7 @@ import {
 import { PictureAsPdf, Lock } from '@mui/icons-material';
 import { api } from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
+import VatSettlementPanel from '../../components/accounts/VatSettlementPanel';
 import { brandColors } from '../../theme';
 import { todayISO, formatDateDDMMYYYY } from '../../utils/date';
 
@@ -261,6 +262,9 @@ export default function VatReturnPage() {
           {data.filing.filingDate ? ` — filing date ${formatDateDDMMYYYY(data.filing.filingDate)}` : ''}
           {data.filing.filedBy ? ` · ${data.filing.filedBy}` : ''}.
         </Alert>
+      )}
+      {data?.filing?.status === 'FINALIZED' && data.filing.id && (
+        <VatSettlementPanel filingId={data.filing.id} />
       )}
 
       {data?.excludedInvoices && data.excludedInvoices.totalExcluded > 0 && (

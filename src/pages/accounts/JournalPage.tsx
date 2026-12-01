@@ -2,11 +2,12 @@ import { useEffect, useState, FormEvent, KeyboardEvent, useRef } from 'react';
 import {
   Box, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button,
   Alert, CircularProgress, Grid, IconButton, Table, TableHead, TableBody, TableRow,
-  TableCell, TableContainer, Paper, Typography, Autocomplete,
+  TableCell, TableContainer, Paper, Typography, Autocomplete, FormControlLabel, Checkbox,
 } from '@mui/material';
 import { GridColDef } from '@mui/x-data-grid';
 import { Add, Delete, Undo } from '@mui/icons-material';
-import { api } from '../../api/client';
+import { api, apiErrorMessage, postWithConfirm } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import DocumentTable from '../../components/common/DocumentTable';
 
@@ -22,8 +23,14 @@ interface JournalEntry {
   documentNumber: string;
   date: string;
   description: string;
+  referenceType?: string | null;
+  reversals?: { id: string }[];
+  originalJournalId?: string | null;
   lines: { account: ChartAccount; debit: number; credit: number }[];
 }
+
+/** Only manual / adjustment journals can be reversed here; document journals follow their document. */
+const REVERSIBLE_TYPES = [null, undefined, '', 'MANUAL', 'CONTROL_ADJUSTMENT', 'CLOSING_STOCK', 'STARTUP_SAMPLE'];
 
 const emptyLine = (): JournalLine => ({ accountId: '', debit: 0, credit: 0, description: '' });
 const formatAed = (n: number) => n.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -41,6 +48,10 @@ export default function JournalPage() {
   const [saving, setSaving] = useState(false);
   const [reversingId, setReversingId] = useState<string | null>(null);
   const lineCountRef = useRef(2);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'Admin';
+  const [adjustment, setAdjustment] = useState(false);
+  const [reason, setReason] = useState('');
 
   const fetchData = async () => {
     setLoading(true);
@@ -95,8 +106,14 @@ export default function JournalPage() {
     setSaving(true);
     setError('');
     try {
-      await api.post('/accounts/journal', {
+      if (adjustment && reason.trim().length < 5) {
+        setError('An adjustment needs a reason (at least 5 characters)');
+        return;
+      }
+      // 409 NEGATIVE_FUND_WARNING asks the user and resends with confirmNegativeBalance
+      await postWithConfirm(adjustment ? '/accounts/journal/adjustment' : '/accounts/journal', {
         description, date,
+        ...(adjustment ? { reason: reason.trim() } : {}),
         lines: lines.filter((l) => l.accountId).map((l) => ({
           accountId: l.accountId, debit: l.debit || 0, credit: l.credit || 0, description: l.description,
         })),
@@ -106,23 +123,23 @@ export default function JournalPage() {
       setLines([emptyLine(), emptyLine()]);
       fetchData();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setError(msg || 'Failed to create journal entry');
+      setError(apiErrorMessage(err, 'Failed to create journal entry'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleReverse = async (id: string) => {
+    const why = window.prompt('Reverse this journal? The reversal is dated the same day as the original.\n\nReason:');
+    if (why === null) return;
     setReversingId(id);
     setError('');
     try {
-      await api.post(`/accounts/journal/${id}/reverse`);
+      await api.post(`/accounts/journal/${id}/reverse`, { reason: why });
       setSuccess('Reversal journal created');
       fetchData();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setError(msg || 'Reversal failed');
+      setError(apiErrorMessage(err, 'Reversal failed'));
     } finally {
       setReversingId(null);
     }
@@ -144,22 +161,28 @@ export default function JournalPage() {
     },
     {
       field: 'actions', headerName: '', width: 100, sortable: false,
-      renderCell: ({ row }) => (
-        <IconButton size="small" title="Reverse entry" disabled={reversingId === row.id}
-          onClick={() => handleReverse(row.id as string)}>
-          <Undo fontSize="small" />
-        </IconButton>
-      ),
+      renderCell: ({ row }) => {
+        const entry = row as JournalEntry;
+        const reversible = REVERSIBLE_TYPES.includes(entry.referenceType) && !entry.originalJournalId && !(entry.reversals?.length);
+        if (!reversible) return null;
+        return (
+          <IconButton size="small" title="Reverse entry" disabled={reversingId === entry.id}
+            onClick={() => handleReverse(entry.id)}>
+            <Undo fontSize="small" />
+          </IconButton>
+        );
+      },
     },
   ];
 
-  const postableAccounts = accounts.filter((a) => !a.isControl);
+  // Control accounts (AR, AP, inventory, VAT) only through an Admin adjustment with a reason.
+  const postableAccounts = adjustment ? accounts : accounts.filter((a) => !a.isControl);
 
   return (
     <Box>
       <PageHeader title="Journal Entries" subtitle="Manual journal vouchers (keyboard-friendly)"
         actionLabel="New Entry"
-        onAction={() => { setDescription(''); setLines([emptyLine(), emptyLine()]); setDialogOpen(true); }} />
+        onAction={() => { setDescription(''); setReason(''); setAdjustment(false); setLines([emptyLine(), emptyLine()]); setDialogOpen(true); }} />
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
@@ -179,6 +202,18 @@ export default function JournalPage() {
                 <TextField fullWidth label="Date" type="date" value={date}
                   onChange={(e) => setDate(e.target.value)} InputLabelProps={{ shrink: true }} />
               </Grid>
+              {isAdmin && (
+                <Grid item xs={12} sm={4}>
+                  <FormControlLabel label="Control-account adjustment (Admin)"
+                    control={<Checkbox checked={adjustment} onChange={(e) => setAdjustment(e.target.checked)} />} />
+                </Grid>
+              )}
+              {adjustment && (
+                <Grid item xs={12} sm={8}>
+                  <TextField fullWidth required label="Reason (kept in the audit log)" value={reason}
+                    onChange={(e) => setReason(e.target.value)} helperText="Allows posting to AR, AP, inventory and VAT control accounts" />
+                </Grid>
+              )}
             </Grid>
 
             <TableContainer component={Paper} variant="outlined">

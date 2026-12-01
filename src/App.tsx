@@ -28,6 +28,7 @@ import JournalPage from './pages/accounts/JournalPage';
 import TrialBalancePage from './pages/accounts/TrialBalancePage';
 import AccountsReceiptsPage from './pages/accounts/ReceiptsPage';
 import AccountsPaymentsPage from './pages/accounts/PaymentsPage';
+import PostingSettingsPage from './pages/accounts/PostingSettingsPage';
 import ExpensesPage from './pages/accounts/ExpensesPage';
 import LedgersPage from './pages/accounts/LedgersPage';
 import FinancialStatements from './pages/accounts/FinancialStatements';
@@ -105,6 +106,7 @@ export default function App() {
         <Route path="accounts/ledger/:accountId" element={<AccountLedgerPage />} />
         <Route path="accounts/receipts" element={<AccountsReceiptsPage />} />
         <Route path="accounts/payments" element={<AccountsPaymentsPage />} />
+        <Route path="accounts/posting-settings" element={<PostingSettingsPage />} />
         <Route path="accounts/expenses" element={<ExpensesPage />} />
         <Route path="accounts/fixed-assets" element={<FixedAssetsPage />} />
         <Route path="accounts/reports" element={<AccountReportsPage />} />

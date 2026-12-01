@@ -21,7 +21,8 @@ export function allocationTotal(lines: AllocationLine[]): number {
   return roundMoney(lines.reduce((sum, line) => sum + roundMoney(line.amount), 0));
 }
 
-/** Returns a message when the selection cannot be posted. A single invoice may be overpaid. */
+/** Returns a message when the selection cannot be posted. No invoice may be allocated more than its balance;
+ * any part of the voucher not allocated stays on account. */
 export function validateAllocations(lines: AllocationLine[], invoices: OpenInvoiceOption[]): string | null {
   if (!lines.length) return null;
   const seen = new Set<string>();
@@ -34,7 +35,7 @@ export function validateAllocations(lines: AllocationLine[], invoices: OpenInvoi
     if (!(amount > 0)) {
       return `Enter an amount for ${displayDocumentNumber(invoice.documentNumber)}`;
     }
-    if (lines.length > 1 && amount - invoice.balance > 0.009) {
+    if (amount - invoice.balance > 0.009) {
       return `Allocation of ${amount.toFixed(2)} exceeds the balance of ${invoice.balance.toFixed(2)} on ${displayDocumentNumber(invoice.documentNumber)}`;
     }
   }

@@ -7,7 +7,7 @@ import {
 import { GridColDef } from '@mui/x-data-grid';
 import { Visibility, PictureAsPdf, Print, CheckCircle, Delete, Edit, Add } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
-import { api, displayDocumentNumber, pdfFilename } from '../../api/client';
+import { api, apiErrorMessage, displayDocumentNumber, pdfFilename, postWithConfirm } from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
 import DocumentTable, { StatusChip } from '../../components/common/DocumentTable';
 import { NumberField } from '../../components/common/LineItemsForm';
@@ -419,12 +419,12 @@ export default function DeliveryNotesPage() {
   const handleConfirm = async (note: DeliveryNote) => {
     setActionId(note.id);
     try {
-      await api.post(`/sales/delivery-notes/${note.id}/confirm`);
+      // 409 NEGATIVE_STOCK_WARNING asks the user and resends with allowNegativeStock
+      await postWithConfirm(`/sales/delivery-notes/${note.id}/confirm`, {});
       setSuccess('Delivery note confirmed — inventory updated');
       fetchNotes();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setError(msg || 'Failed to confirm delivery note');
+      setError(apiErrorMessage(err, 'Failed to confirm delivery note'));
     } finally {
       setActionId(null);
     }

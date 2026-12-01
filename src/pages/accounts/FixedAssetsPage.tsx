@@ -5,7 +5,8 @@ import {
 } from '@mui/material';
 import { GridColDef } from '@mui/x-data-grid';
 import { Add } from '@mui/icons-material';
-import { api } from '../../api/client';
+import { api, apiErrorMessage, postWithConfirm } from '../../api/client';
+import FundAccountSelect, { NON_FUND_METHODS } from '../../components/common/FundAccountSelect';
 import PageHeader from '../../components/common/PageHeader';
 import DocumentTable from '../../components/common/DocumentTable';
 import { NumberField } from '../../components/common/LineItemsForm';
@@ -42,7 +43,7 @@ export default function FixedAssetsPage() {
   const [form, setForm] = useState({
     name: '', assetType: 'FURNITURE', purchaseDate: new Date().toISOString().slice(0, 10),
     supplier: '', invoiceReference: '', purchaseValue: 0, usefulLifeMonths: 60,
-    residualValue: 0, location: '', coaAccountId: '', paymentMethod: 'BANK_TRANSFER', notes: '',
+    residualValue: 0, location: '', coaAccountId: '', paymentMethod: 'BANK_TRANSFER', paymentAccountId: '', notes: '',
   });
 
   const load = async () => {
@@ -73,13 +74,16 @@ export default function FixedAssetsPage() {
     setSaving(true);
     setError('');
     try {
-      await api.post('/accounts/fixed-assets', form);
+      if (!NON_FUND_METHODS.includes(form.paymentMethod) && !form.paymentAccountId) {
+        setError('Select the cash or bank account the asset was paid from');
+        return;
+      }
+      await postWithConfirm('/accounts/fixed-assets', { ...form, paymentAccountId: form.paymentAccountId || undefined });
       setDialogOpen(false);
       setSuccess('Fixed asset registered and journal posted');
       load();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setError(msg || 'Failed to create fixed asset');
+      setError(apiErrorMessage(err, 'Failed to create fixed asset'));
     } finally {
       setSaving(false);
     }
@@ -148,6 +152,12 @@ export default function FixedAssetsPage() {
                   <MenuItem value="ACCOUNTS_PAYABLE">Accounts Payable</MenuItem>
                 </TextField>
               </Grid>
+              {!NON_FUND_METHODS.includes(form.paymentMethod) && (
+                <Grid item xs={12} sm={6}>
+                  <FundAccountSelect method={form.paymentMethod} value={form.paymentAccountId}
+                    onChange={(id) => setForm((f) => ({ ...f, paymentAccountId: id }))} />
+                </Grid>
+              )}
             </Grid>
           </DialogContent>
           <DialogActions>
